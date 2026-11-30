@@ -1,8 +1,13 @@
+/*
+// Disable feature
+// Needs to add google's app access password
+
 const nodemailer = require('nodemailer');
 
 const { NODEMAILER_AUTH_EMAIL, NODEMAILER_AUTH_PASSWORD } = require('../env');
 
 const CLIENT_URL = process.env.CLIENT_URL;
+
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -85,3 +90,4 @@ module.exports.sendMail = (payload) => {
     return 'Message Sent';
   });
 };
+*/

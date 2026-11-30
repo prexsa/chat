@@ -16,7 +16,7 @@ router.route('/login').post(AuthControl.login);
 router.route('/signup').post(AuthControl.signup);
 router.route('/pw-reset').post(AuthControl.sendResetLink);
 router.route('/update-pw').post(AuthControl.passwordReset);
-router.route('/send-email').post(AuthControl.sendEmail);
+// router.route('/send-email').post(AuthControl.sendEmail); // Feature Disabled
 // router.route('/add-username').post(AuthControl.addUsername);
 router.route('/get-profile').post(AuthControl.getUserProfile);
 router

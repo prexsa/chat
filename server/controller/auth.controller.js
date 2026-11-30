@@ -156,6 +156,8 @@ exports.signup = async (req, res) => {
   }
 };
 
+/*
+// Feature disabled
 exports.sendEmail = async (req, res) => {
   // console.log('req: ', req.body);
   const resp = await sendEmailRequest(req.body);
@@ -167,6 +169,7 @@ exports.sendEmail = async (req, res) => {
       message: 'Email was not successfully sent',
     });
 };
+*/
 /*
 exports.addUsername = async (req, res) => {
   const { userId, username } = req.body;
