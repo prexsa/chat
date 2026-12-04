@@ -90,14 +90,16 @@ const getRoomDetails = async (socket, rooms) => {
   // console.log('room details: ', roomDetails);
 };
 
-const mapNameToUserId = async (arrayOfUserIds) => {
-  // console.log('arrayOfUserIds: ', arrayOfUserIds);
+const mapNameToUserId = async (arrayOfUserObj) => {
+  // console.log('arrayOfUserObj: ', arrayOfUserObj);
   const mapped = await Promise.all(
-    arrayOfUserIds.map(async (userId) => {
+    arrayOfUserObj.map(async (obj) => {
+      // console.log({ obj });
       const user = await User.findOne(
-        { userId: userId },
+        { userId: obj.userId },
         { userId: 1, firstname: 1, lastname: 1 },
       );
+      // console.log({ user });
       return {
         userId: user.userId,
         fullname: `${user.firstname} ${user.lastname}`,

@@ -15,6 +15,87 @@ import CloseIcon from '@mui/icons-material/Close';
 import { RHFAutoCompleteMultiple } from '../Inputs/RHFAutoCompleteMultiple';
 import { useChat } from '../../context/SocketContext';
 
+export default function AddMember({ open, onClose }) {
+  const { requestToConnect, users, searchForUsers } = useChat();
+  const defaultValues = { members: [] };
+  const { handleSubmit, control, reset } = useForm({
+    defaultValues,
+  });
+
+  // const onErrors = (errors) => console.error(errors);
+  const onSubmit = (data) => {
+    console.log('handleOnSubmit: ', data.members);
+    requestToConnect(data.members);
+    reset(defaultValues);
+    // onClose();
+  };
+
+  // Reset form state cleanly upon closing
+  const handleClose = () => {
+    reset(defaultValues);
+    onClose();
+  };
+
+  return (
+    <Dialog onClose={onClose} open={open} fullWidth maxWidth="xs">
+      <DialogTitle
+        sx={{
+          m: 0,
+          p: 2,
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+        }}
+      >
+        Create chat
+        <IconButton onClick={handleClose} aria-label="close">
+          <CloseIcon />
+        </IconButton>
+      </DialogTitle>
+
+      {/* Wrapping DialogContent in a form handles native form validation & Enter-key submission */}
+      <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <DialogContent dividers>
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
+              pt: 1,
+              // width: '450px',
+              height: '200px',
+            }}
+          >
+            <RHFAutoCompleteMultiple
+              name="members"
+              control={control}
+              options={users}
+              handleOnInputChange={searchForUsers} // pass inputValue to socket hook
+              label="Search"
+              placeholder="Search..."
+              autoFocus
+            />
+          </Box>
+        </DialogContent>
+
+        <DialogActions sx={{ p: 2 }}>
+          <Button onClick={onClose} color="inherit">
+            Cancel
+          </Button>
+          <Button type="submit" variant="contained" color="primary">
+            Submit
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  );
+}
+
+AddMember.propTypes = {
+  open: PropTypes.bool,
+  onClose: PropTypes.func,
+};
+
 /*
 
 const MOCK_USERS = [
@@ -68,84 +149,3 @@ const MOCK_USERS = [
   },
 ];
 */
-
-export default function AddMember({ open, onClose }) {
-  const { sendRequest, users, searchForUsers } = useChat();
-  const defaultValues = { members: [] };
-  const { handleSubmit, control, reset } = useForm({
-    defaultValues,
-  });
-
-  // const onErrors = (errors) => console.error(errors);
-  const onSubmit = (data) => {
-    console.log('handleOnSubmit: ', data.members);
-    sendRequest(data.members);
-    reset(defaultValues);
-    // onClose();
-  };
-
-  // 4. Reset form state cleanly upon closing
-  const handleClose = () => {
-    reset(defaultValues);
-    onClose();
-  };
-
-  return (
-    <Dialog onClose={onClose} open={open} fullWidth maxWidth="xs">
-      <DialogTitle
-        sx={{
-          m: 0,
-          p: 2,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        Add member/s to chat
-        <IconButton onClick={handleClose} aria-label="close">
-          <CloseIcon />
-        </IconButton>
-      </DialogTitle>
-
-      {/* Wrapping DialogContent in a form handles native form validation & Enter-key submission */}
-      <Box component="form" onSubmit={handleSubmit(onSubmit)} noValidate>
-        <DialogContent dividers>
-          <Box
-            sx={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 3,
-              pt: 1,
-              // width: '450px',
-              height: '200px',
-            }}
-          >
-            <RHFAutoCompleteMultiple
-              name="members"
-              control={control}
-              options={users}
-              handleOnInputChange={searchForUsers} // pass inputValue to socket hook
-              label="Search"
-              placeholder="Search..."
-              autoFocus
-            />
-          </Box>
-        </DialogContent>
-
-        <DialogActions sx={{ p: 2 }}>
-          <Button onClick={onClose} color="inherit">
-            Cancel
-          </Button>
-          <Button type="submit" variant="contained" color="primary">
-            Submit
-          </Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
-  );
-}
-
-AddMember.propTypes = {
-  open: PropTypes.bool,
-  onClose: PropTypes.func,
-};

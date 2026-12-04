@@ -1,49 +1,59 @@
-/* eslint-disable */
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
+import Portal from '@mui/material/Portal';
+import Button from '@mui/material/Button';
 import Snackbar from '@mui/material/Snackbar';
-import Slide from '@mui/material/Slide';
 import IconButton from '@mui/material/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
-import Alert from '@mui/material/Alert';
 
-/*
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
-*/
+import { useChat } from '../../context/SocketContext';
 
-function SlideTransition(props) {
-  return <Slide {...props} direction="down" />;
+export default function CustomSnackbar() {
+  const [snackOpen, setSnackOpen] = useState(false);
+  const { feedbackText, setFeedbackText } = useChat();
+
+  // Listens for feedbacktext to pop up snackbar
+  useEffect(() => {
+    // console.log({ feedbackText });
+    if (feedbackText == '') setSnackOpen(false);
+    if (feedbackText != '') setSnackOpen(true);
+  }, [feedbackText]);
+
+  const handleClose = (event, reason) => {
+    // console.log('closing');
+    if (reason === 'clickaway') {
+      return;
+    }
+    setFeedbackText('');
+    setSnackOpen(false);
+  };
+
+  return (
+    <ChildSnackbar
+      open={snackOpen}
+      handleClose={handleClose}
+      message={feedbackText}
+    />
+  );
 }
 
-/**
- * severity props: 'success', 'info', 'warning', 'error'
- * colors can be overridened with 'color' attribute
- * variant props: 'filled', 'outlined'
- */
+/*
+CustomSnackbar.propTypes = {
+  open: PropTypes.bool,
+  handleClose: PropTypes.func,
+  handleReopen: PropTypes.func,
+  message: PropTypes.string,
+  severity: PropTypes.string,
+  variant: PropTypes.string,
+};
+*/
 
-export default function CustomSnackbar({
-  open,
-  handleClose,
-  // handleReopen,
-  message,
-  severity = 'success',
-  variant = 'filled',
-}) {
-  //const [isOpen, setIsOpen] = useState(open);
-
-  /*
-  useEffect(() => {
-    // check state of open prop, if true
-    console.log({ open });
-    if (open) {
-      setIsOpen(false);
-    }
-  }, [open]);
-  */
-
+const ChildSnackbar = ({ open, handleClose, message }) => {
   const action = (
     <React.Fragment>
+      <Button color="secondary" size="small" onClick={handleClose}>
+        UNDO
+      </Button>
       <IconButton
         size="small"
         aria-label="close"
@@ -55,33 +65,36 @@ export default function CustomSnackbar({
     </React.Fragment>
   );
 
+  /*
+   * Inorder for snackbar to pop up while dialog is also active,
+   * wrap component in a portal and set zIndex above 1300, dialog zIndex is 1300
+   */
   return (
-    <Snackbar
-      anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-      open={open}
-      TransitionComponent={SlideTransition}
-      autoHideDuration={5000}
-      onClose={handleClose}
-      key={'topcenter'}
-      action={action}
-    >
-      <Alert
+    <Portal>
+      <Snackbar
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }} // pop-up position
+        open={open}
+        autoHideDuration={3000}
+        message={message}
         onClose={handleClose}
-        severity={severity}
-        variant={variant}
-        sx={{ width: '100%' }}
-      >
-        {message}
-      </Alert>
-    </Snackbar>
+        action={action}
+        sx={{ zIndex: 2000 }}
+        slotProps={{
+          content: {
+            // styling for snackbar
+            sx: {
+              backgroundColor: 'white',
+              color: 'black',
+            },
+          },
+        }}
+      />
+    </Portal>
   );
-}
+};
 
-CustomSnackbar.propTypes = {
+ChildSnackbar.propTypes = {
   open: PropTypes.bool,
   handleClose: PropTypes.func,
-  handleReopen: PropTypes.func,
   message: PropTypes.string,
-  severity: PropTypes.string,
-  variant: PropTypes.string,
 };

@@ -32,6 +32,29 @@ const {
 
 const User = require('../model/user.model');
 
+// Map socket connections
+const users = new Map();
+
+function handleConnection(userId) {
+  const count = users.get(userId) || 0;
+  users.set(userId, count + 1);
+  return count === 0;
+}
+
+function handleDisconnection(userId) {
+  const count = users.get(userId) - 1;
+  if (count == 0) {
+    users.delete(userId);
+  } else {
+    users.set(userId, count);
+  }
+  return count === 0;
+}
+
+function isUserConnected(userId) {
+  return users.has(userId);
+}
+
 const initSockets = (io) => {
   // Enforce JWT check on every single handshake connection
   io.use(socketAuth);
@@ -39,6 +62,16 @@ const initSockets = (io) => {
   io.on('connection', async (socket) => {
     // console.log('socket connect', socket.user);
     const { userId } = socket.user;
+
+    const hasConnected = handleConnection(userId);
+    if (hasConnected) {
+      console.log(`User ${socket.user.fname} connected successfully.`);
+      // emit to everyone user has connected
+      // io.emit(`${socket.user.fname} is connected`, userId)
+    }
+
+    // See connections
+    console.log('USERS: ', users);
 
     initializeUser(socket);
 
@@ -52,7 +85,7 @@ const initSockets = (io) => {
     });
 
     // Register feature modules
-    registerChatHandlers(io, socket);
+    // registerChatHandlers(io, socket);
 
     // Search user database for matching query
     socket.on('search_users', async (query) => {
@@ -69,7 +102,7 @@ const initSockets = (io) => {
         { userId: 1, email: 1, firstname: 1, lastname: 1 }, // keys returned
       );
 
-      console.log({ users})
+      // console.log({ users });
 
       // filter out requester's
       const requesterUserId = socket.user.userId;
@@ -80,38 +113,55 @@ const initSockets = (io) => {
       socket.emit('search_users_results', filterOutRequester);
     });
 
-    // Sends a request to create
-    // Update requester's user model 'pendingRequest' key
-    // Update receipents user model 'requested' key
-    socket.on('send_request', async (members, cb) => {
-      /*
+    /**
+     * 'request_to_connect' for a private chat
+     *  check if request already exists in sender's 'requested' and receiver's 'pendingRequest'
+     *  User schema
+     */
+    socket.on('request_to_connect', async (members, cb) => {
       const userId = socket.user.userId;
       // console.log('send_request');
-
-      const membersUserIds = members.map((member) => member.userId);
+      // console.log({ member });
+      const memberUserId = members[0].userId;
 
       // Check requester's pendingRequest for existing receipents userId
-      const user = await User.find({ userId: userId }, { pendingRequest: 1 });
-      if (user[0].pendingRequest.length > 0) {
-        return;
-      } else {
-        // Add receipent's userId to requester's 'pendingRequest'
-        const requester = await User.findOneAndUpdate(
+      const senderCheck = await User.findOne({
+        userId: userId,
+        'pendingRequest.userId': memberUserId,
+      });
+      // const sender = await User.find({ userId: userId }, { pendingRequest: 1 });
+      const receiverCheck = await User.findOne({
+        userId: memberUserId,
+        'requested.userId': userId,
+      });
+
+      // console.log({ senderCheck, receiverCheck });
+
+      // If request does not exist
+      if (senderCheck === null || receiverCheck === null) {
+        // Add receiver's userId to sender's 'pendingRequest' array
+        const sender = await User.findOneAndUpdate(
           { userId: userId },
-          { $push: { pendingRequest: { $each: membersUserIds } } },
+          { $push: { pendingRequest: { $each: [{ userId: memberUserId }] } } },
         );
-        // Map over userId and update receipents requested
-        membersUserIds.map(async (requestedUserId) => {
-          const receipent = await User.findOneAndUpdate(
-            { userId: requestedUserId },
-            { $push: { requested: userId } },
-          );
-        });
+
+        // Add sender's userId to receiver's 'requested' array
+        const receiver = await User.findOneAndUpdate(
+          { userId: memberUserId },
+          { $push: { requested: { $each: [{ userId: userId }] } } },
+        );
       }
-       */
+
+      // If 'receiver' is online, send a request notification pop up
+      if (isUserConnected(memberUserId)) {
+        // emit to specific user
+        io.to(memberUserId).emit('Sender sent you a request');
+      }
 
       socket.emit('send_request_feedback', { message: 'request sent' });
-      cb({ message: 'request sent' });
+      const memberFullname = members[0].firstname + ' ' + members[0].lastname;
+      // Use callback to notify sender that request has been sent
+      cb({ message: `Request sent to ${memberFullname}` });
     });
 
     // Creates a private channel
@@ -119,6 +169,14 @@ const initSockets = (io) => {
 
     // You can easily scale by registering more handlers here:
     // registerNotificationHandlers(io, socket);
+
+    socket.on('disconnect', () => {
+      const hasDisconnected = handleDisconnection(userId);
+
+      if (hasDisconnected) {
+        console.log(`User ${socket.user.fname} disconnected.`);
+      }
+    });
   });
 };
 

@@ -17,7 +17,7 @@ export const SocketProvider = ({ children }) => {
   const [channels, setChannels] = useState([]);
   const [users, setUsers] = useState([]);
 
-  // const [feedbackText, setFeedbackText] = useState('');
+  const [feedbackText, setFeedbackText] = useState('');
 
   const requestChannelList = () => {
     if (socket) {
@@ -115,11 +115,11 @@ export const SocketProvider = ({ children }) => {
     });
   };
 
-  const sendRequest = (members) => {
-    console.log({ members });
-    socket.emit('send_request', members, (cb) => {
-      console.log('cb send_request ', cb);
-      // setFeedbackText(cb.message);
+  const requestToConnect = (members) => {
+    // console.log({ members });
+    socket.emit('request_to_connect', members, (cb) => {
+      // console.log('cb send_request ', cb);
+      setFeedbackText(cb.message);
     });
   };
 
@@ -142,9 +142,9 @@ export const SocketProvider = ({ children }) => {
         changeRoom,
         addMembers,
         searchForUsers,
-        sendRequest,
-        // feedbackText,
-        // setFeedbackText,
+        requestToConnect,
+        feedbackText,
+        setFeedbackText,
         users,
       }}
     >
