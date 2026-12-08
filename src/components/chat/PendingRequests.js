@@ -1,11 +1,15 @@
+/* eslint-disable */
 import React, { useState, useEffect, useContext } from 'react';
 import { Box, Button, Typography } from '@mui/material';
-import { SocketContext, FriendContext } from './Main';
+// import { SocketContext, FriendContext } from './Main';
 // import CustomSnackbar from './CustomSnackbar';
+import { useChat } from '../../context/SocketContext';
 
 const PendingRequests = () => {
-  const { pendingRequests, setPendingRequests } = useContext(FriendContext);
-  const { socket } = useContext(SocketContext);
+  // const { pendingRequests, setPendingRequests } = useContext(FriendContext);
+  // const { socket } = useContext(SocketContext);
+  const { pendingRequests } = useChat();
+  // console.log({ pendingRequests });
 
   const [currentPendingRequestCount, setPendingRequestCount] = useState(0);
 
@@ -24,6 +28,7 @@ const PendingRequests = () => {
     });
   };
 
+  /*
   useEffect(() => {
     if (
       pendingRequests.length > 0
@@ -39,18 +44,27 @@ const PendingRequests = () => {
       setPendingRequestCount(0);
     }
   }, [pendingRequests]);
+*/
 
   // const handleCloseSnackbar = () => setOpenSnackbar(false);
 
   // console.log('pending: ', pendingRequests);
+
+  // Don't load component if there's nothing pending
+  if (pendingRequests.length <= 0) return;
+
   return (
-    <Box>
+    <Box sx={{ borderTop: '1px solid #E8E9EB', pt: 2 }}>
+      <Typography variant="h6" color="text.primary" gutterBottom>
+        Pending Request
+      </Typography>
       <Box
         sx={{
-          width: '550px',
+          // width: '550px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
+          padding: 1,
         }}
       >
         {pendingRequests.map((pending, index) => {
@@ -68,24 +82,25 @@ const PendingRequests = () => {
                 // backgroundColor: '#F5F5F5',
                 borderBottom: '1px solid #E8E9EB',
                 // borderRadius: '5px',
-                padding: '15px 10px',
+                p: '15px 10px',
               }}
               key={index}
             >
               <Typography variant="subtitle1" sx={{ display: 'flex' }}>
-                <Box sx={{ color: 'blue', fontWeight: 500 }}>
+                <Box component="span" sx={{ color: 'blue', fontWeight: 500 }}>
                   {pending.fullname}&nbsp;
                 </Box>
-                wants to connect
               </Typography>
               <Box sx={{ display: 'flex', columnGap: '10px' }}>
                 <Button
+                  size="small"
                   variant="contained"
                   onClick={() => acceptRequestHandler(pending.userId)}
                 >
                   Accept
                 </Button>
                 <Button
+                  size="small"
                   variant="outlined"
                   //color="error"
                   sx={{ backgroundColor: 'white' }}

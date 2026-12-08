@@ -14,6 +14,8 @@ import ChatBubbleOutlinedIcon from '@mui/icons-material/ChatBubbleOutlined';
 import AddMembers from '../forms/AddMembers';
 import CustomSnackbar from './CustomSnackbar';
 
+import PendingRequests from './PendingRequests';
+
 import { useChat } from '../../context/SocketContext';
 
 /*
@@ -69,6 +71,7 @@ export default function Sidebar() {
             New Chat
           </Button>
         </Box>
+        <PendingRequests />
       </React.Fragment>
     );
   }

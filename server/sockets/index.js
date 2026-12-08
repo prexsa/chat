@@ -1,5 +1,7 @@
 const socketAuth = require('../middlewares/socketAuth');
 const registerChatHandlers = require('./chatHandler');
+// const { mapNameToUserId } = require('./helperFunc');
+const { mapNameToUserId } = require('./helperFunc');
 
 const {
   authorizeUser,
@@ -73,15 +75,18 @@ const initSockets = (io) => {
     // See connections
     console.log('USERS: ', users);
 
-    initializeUser(socket);
+    // initializeUser(socket);
 
     socket.on('get_channels', async () => {
       const user = await User.find({ userId: socket.user.userId });
       // console.log('user: ', user);
-      const { rooms, pendingRequest } = user[0];
+      const { rooms, pendingRequests } = user[0];
+      // console.log({ rooms, pendingRequests });
+      const nameToUserId = await mapNameToUserId(pendingRequests);
 
+      // console.log('nameToUserId: ', nameToUserId);
       // Emit back
-      // socket.emit('channel_list', { data: "Here's some data for you" });
+      socket.emit('channel_list', { rooms, pendingRequests: nameToUserId });
     });
 
     // Register feature modules
@@ -142,13 +147,13 @@ const initSockets = (io) => {
         // Add receiver's userId to sender's 'pendingRequest' array
         const sender = await User.findOneAndUpdate(
           { userId: userId },
-          { $push: { pendingRequest: { $each: [{ userId: memberUserId }] } } },
+          { $push: { requested: { $each: [{ userId: userId }] } } },
         );
 
         // Add sender's userId to receiver's 'requested' array
         const receiver = await User.findOneAndUpdate(
           { userId: memberUserId },
-          { $push: { requested: { $each: [{ userId: userId }] } } },
+          { $push: { pendingRequest: { $each: [{ userId: memberUserId }] } } },
         );
       }
 

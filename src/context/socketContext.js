@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React, { useContext, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { socketService } from '../services/socketService';
@@ -16,6 +17,7 @@ export const SocketProvider = ({ children }) => {
   const [activeRoom, setActiveRoom] = useState(null);
   const [channels, setChannels] = useState([]);
   const [users, setUsers] = useState([]);
+  const [pendingRequests, setPendingRequests] = useState([]);
 
   const [feedbackText, setFeedbackText] = useState('');
 
@@ -41,13 +43,14 @@ export const SocketProvider = ({ children }) => {
     socket.connect();
     socket.on('connect', () => {
       console.log('Connect to WebSocket server');
-      socket.emit('get_channels');
+      // socket.emit('get_channels');
       requestChannelList();
     });
 
     socket.on('channel_list', (data) => {
       // console.log('channel_list: ', data);
-      setChannels([...data]);
+      setChannels([...data.rooms]);
+      setPendingRequests([...data.pendingRequests]);
     });
 
     socket.on('search_users_results', (users) => {
@@ -119,6 +122,7 @@ export const SocketProvider = ({ children }) => {
     // console.log({ members });
     socket.emit('request_to_connect', members, (cb) => {
       // console.log('cb send_request ', cb);
+      // Notify to sender request is successful
       setFeedbackText(cb.message);
     });
   };
@@ -146,6 +150,7 @@ export const SocketProvider = ({ children }) => {
         feedbackText,
         setFeedbackText,
         users,
+        pendingRequests,
       }}
     >
       {children}

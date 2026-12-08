@@ -117,6 +117,7 @@ const getRequestsList = async (socket, pendingRequest) => {
   socket.emit('requests_to_connect', { mappedNameToUserId });
 };
 
+// Get all
 module.exports.initializeUser = async (socket) => {
   // set user to active
   socket.join(socket.user.userId);

@@ -30,7 +30,7 @@ const UserSchema = new mongoose.Schema({
       roomId: String,
     },
   ],
-  pendingRequest: [
+  pendingRequests: [
     {
       userId: { type: String, required: true },
       roomId: String,
