@@ -1,3 +1,4 @@
+/* eslint-disable */
 import React, { useState } from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import TextField from '@mui/material/TextField';
@@ -28,7 +29,7 @@ export default function Sidebar() {
   const { channels, changeRoom } = useChat();
   const [searchTerm, setSearchTerm] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
-
+  // console.log({ channels });
   const handleStartChat = (e) => {
     e.preventDefault();
     alert('Start a new chat');
@@ -117,6 +118,8 @@ export default function Sidebar() {
       <Divider />
       <List sx={{ width: '100%', bgcolor: 'background.paper' }}>
         {channels.map((chat, index) => {
+          console.log({ chat });
+          return <p key={chat}>chat</p>;
           return (
             <React.Fragment key={chat.roomId}>
               <ListItem

@@ -1,7 +1,12 @@
+const crypto = require('crypto');
 const socketAuth = require('../middlewares/socketAuth');
 const registerChatHandlers = require('./chatHandler');
 // const { mapNameToUserId } = require('./helperFunc');
-const { mapNameToUserId } = require('./helperFunc');
+const {
+  mapNameToUserId,
+  userModelFindOneAndUpdate,
+  parseUserInfoForUIUsage,
+} = require('./helperFunc');
 
 const {
   authorizeUser,
@@ -33,6 +38,7 @@ const {
 } = require('../controller/socketController');
 
 const User = require('../model/user.model');
+const Channel = require('../model/channel.model');
 
 // Map socket connections
 const users = new Map();
@@ -145,22 +151,34 @@ const initSockets = (io) => {
       // If request does not exist
       if (senderCheck === null || receiverCheck === null) {
         // Add receiver's userId to sender's 'pendingRequest' array
+        const sender = await userModelFindOneAndUpdate(userId, {
+          $push: { requested: { $each: [{ userId: memberUserId }] } },
+        });
+        /*
         const sender = await User.findOneAndUpdate(
           { userId: userId },
-          { $push: { requested: { $each: [{ userId: userId }] } } },
+          { $push: { requested: { $each: [{ userId: memberUserId }] } } },
         );
+        */
 
         // Add sender's userId to receiver's 'requested' array
+        const receiver = await userModelFindOneAndUpdate(memberUserId, {
+          $push: { pendingRequests: { $each: [{ userId: userId }] } },
+        });
+        /*
         const receiver = await User.findOneAndUpdate(
           { userId: memberUserId },
-          { $push: { pendingRequest: { $each: [{ userId: memberUserId }] } } },
+          { $push: { pendingRequests: { $each: [{ userId: userId }] } } },
         );
+        */
       }
-
+      console.log({ receiver });
       // If 'receiver' is online, send a request notification pop up
       if (isUserConnected(memberUserId)) {
         // emit to specific user
-        io.to(memberUserId).emit('Sender sent you a request');
+        console.log('Online');
+        const receiverInfo = parseUserInfoForUIUsage(receiver);
+        socket.to(memberUserId).emit('add_to_pending_request', receiverInfo);
       }
 
       socket.emit('send_request_feedback', { message: 'request sent' });
@@ -171,6 +189,111 @@ const initSockets = (io) => {
 
     // Creates a private channel
     socket.on('add_member', async (members) => {});
+
+    // Generate a roomId
+    async function generateRoomId() {
+      let roomId = '';
+
+      while (true) {
+        // Generate a randomId for a room
+        let randomId = crypto.randomUUID();
+        // Check database if randomId exists
+        const isFound = await Channel.findOne({ roomId: randomId });
+        if (isFound == null) {
+          roomId = randomId;
+          break;
+        }
+      }
+      return roomId;
+    }
+
+    // console.log(generateRoomId());
+
+    // Checks if these two userIds already has a private room
+    // returns Bool
+    async function privateRoomExist(requesterUserId, receiverUserId) {}
+
+    /*
+    async function userModelFindOneAndUpdate(userId, actions) {
+      return await User.findOneAndUpdate(
+        { userId: userId },
+        actions,
+        { returnNewDocument: true }, // FOR DEVELOPMENT PURPOSES
+      );
+    }
+
+    function parseUserInfoForUIUsage(user) {
+      return {
+        firstname: user.firstname,
+        lastname: user.lastname,
+        userId: user.userId,
+      };
+    }
+    */
+
+    // Create a private channel
+    socket.on('accept_request', async (userId, cb) => {
+      const roomId = await generateRoomId();
+
+      // Check if users already has a private room
+      console.log({ socket: socket.user.userId, userId: userId });
+      // Create room with and update user's rooms list with roomId
+      // Remove userId from user's collection: pendingRequest and requested
+      try {
+        const newRoom = new Channel({
+          type: 'private',
+          roomId: roomId,
+          memberIds: [{ userId: socket.user.userId }, { userId: userId }],
+        });
+
+        const savedRoom = await newRoom.save();
+        console.log('Saved room successfully: ', savedRoom);
+
+        const requester = await userModelFindOneAndUpdate(userId, {
+          $push: { rooms: roomId }, // push roomId to rooms
+          $pull: { requested: { userId: socket.user.userId } }, // remove userId from requested
+        });
+        console.log('Saved requester successfully: ', requester);
+
+        const receiver = await userModelFindOneAndUpdate(socket.user.userId, {
+          $push: { rooms: roomId }, // push roomId to rooms
+          $pull: { pendingRequests: { userId: userId } }, // remove userId from pendingRequest
+        });
+        console.log('Saved receiver successfully: ', receiver);
+
+        const receiverInfo = parseUserInfoForUIUsage(receiver);
+        // Notify requester of the accepted request
+        socket.to(userId).emit('accepted_request', receiverInfo);
+
+        const requesterInfo = parseUserInfoForUIUsage(requester);
+        // Callback to receiver after accepting with requester's info
+        cb(requesterInfo);
+      } catch (err) {
+        console.error(
+          'Failed writing to Channel/User collections for new room',
+          err,
+        );
+      }
+    });
+
+    socket.on('deny_request', async (userId, cb) => {
+      // Remove from sender's requested and receiver's pendingRequest
+      const requester = await userModelFindOneAndUpdate(userId, {
+        $pull: { requested: { userId: socket.user.userId } }, // remove userId from requested
+      });
+
+      const receiver = await userModelFindOneAndUpdate(socket.user.userId, {
+        $pull: { pendingRequests: { userId: userId } }, // remove userId from requested
+      });
+
+      // If requester is online, notify of denial
+      if (isUserConnected(userId)) {
+        // emit to specific user
+        console.log('Online');
+        const receiverInfo = parseUserInfoForUIUsage(receiver);
+        socket.to(userId).emit('deny_request_notification', receiverInfo);
+      }
+    });
 
     // You can easily scale by registering more handlers here:
     // registerNotificationHandlers(io, socket);

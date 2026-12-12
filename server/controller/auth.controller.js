@@ -1,5 +1,5 @@
 const User = require('../model/user.model');
-const Channel = require('../model/channel.model');
+// const Channel = require('../model/channel.model');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const {
@@ -7,7 +7,7 @@ const {
   sendEmailRequest,
 } = require('./nodemailer.controller');
 
-const RoomUtil = require('./room.util');
+// const RoomUtil = require('./room.util');
 const { JWT_SECRET } = require('../env');
 // const JWT_SECRET = process.env.JWT_SECRET;
 const { jwtSign, jwtVerify, getJwt } = require('./jwt.controller');

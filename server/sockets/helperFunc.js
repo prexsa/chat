@@ -21,4 +21,24 @@ const mapNameToUserId = async (arrayOfUserObj) => {
   return Promise.resolve(mapped);
 };
 
-module.exports = { mapNameToUserId };
+async function userModelFindOneAndUpdate(userId, actions) {
+  return await User.findOneAndUpdate(
+    { userId: userId },
+    actions,
+    { returnNewDocument: true }, // FOR DEVELOPMENT PURPOSES
+  );
+}
+
+function parseUserInfoForUIUsage(user) {
+  return {
+    firstname: user.firstname,
+    lastname: user.lastname,
+    userId: user.userId,
+  };
+}
+
+module.exports = {
+  mapNameToUserId,
+  userModelFindOneAndUpdate,
+  parseUserInfoForUIUsage,
+};

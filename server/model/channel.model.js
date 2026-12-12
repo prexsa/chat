@@ -9,9 +9,8 @@ const ChannelSchema = new mongoose.Schema({
     type: String, // "direct" | "group"
     required: true,
   },
-  name: {
+  roomName: {
     type: String,
-    required: true,
   },
   avatarUrl: {
     type: String,

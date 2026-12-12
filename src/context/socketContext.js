@@ -58,6 +58,16 @@ export const SocketProvider = ({ children }) => {
       setUsers(users);
     });
 
+    socket.on('add_to_pending_request', (user) => {
+      // Add new pending request to top of the list
+      console.log({ user });
+      setPendingRequests((prevState) => [...user, prevState]);
+    });
+
+    socket.on('deny_request_notification', (msg) => {
+      setFeedbackText(msg);
+    });
+
     /*
     socket?.on('server:message', (rawPayload) => {
       if (rawPayload.roomId === activeRoom) {
@@ -73,6 +83,8 @@ export const SocketProvider = ({ children }) => {
       socket.off('connect');
       socket.off('channel_list');
       socket.off('search_users_results');
+      socket.off('add_to_pending_request');
+      socket.off('deny_request_notification');
       socket.off('disconnect');
       socket.disconnect();
     };
@@ -127,6 +139,19 @@ export const SocketProvider = ({ children }) => {
     });
   };
 
+  const acceptRequest = (userId) => {
+    socket.emit('accept_request', userId, (cb) => {
+      console.log('acceptRequest cb:', cb);
+    });
+  };
+  const denyRequest = (userId) => {
+    socket.emit('deny_request', userId);
+    // Remove from user from pending list
+    setPendingRequests((prevState) => {
+      return prevState.filter((user) => user.userId !== userId);
+    });
+  };
+
   /*
   const submitMessage = (text) => {
     if (!test.trim()) return; // No empty text allowed
@@ -151,6 +176,8 @@ export const SocketProvider = ({ children }) => {
         setFeedbackText,
         users,
         pendingRequests,
+        acceptRequest,
+        denyRequest,
       }}
     >
       {children}

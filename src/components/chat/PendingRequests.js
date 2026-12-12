@@ -6,13 +6,10 @@ import { Box, Button, Typography } from '@mui/material';
 import { useChat } from '../../context/SocketContext';
 
 const PendingRequests = () => {
-  // const { pendingRequests, setPendingRequests } = useContext(FriendContext);
-  // const { socket } = useContext(SocketContext);
-  const { pendingRequests } = useChat();
+  const { pendingRequests, acceptRequest, denyRequest } = useChat();
   // console.log({ pendingRequests });
 
-  const [currentPendingRequestCount, setPendingRequestCount] = useState(0);
-
+  /*
   const acceptRequestHandler = (requesterId) => {
     socket.connect();
     socket.emit('accept_request', requesterId);
@@ -28,7 +25,6 @@ const PendingRequests = () => {
     });
   };
 
-  /*
   useEffect(() => {
     if (
       pendingRequests.length > 0
@@ -50,7 +46,7 @@ const PendingRequests = () => {
 
   // console.log('pending: ', pendingRequests);
 
-  // Don't load component if there's nothing pending
+  // Don't load component if pending list is empty
   if (pendingRequests.length <= 0) return;
 
   return (
@@ -68,7 +64,7 @@ const PendingRequests = () => {
         }}
       >
         {pendingRequests.map((pending, index) => {
-          // console.log('pending: ', pending);
+          console.log('pending: ', pending);
           return (
             <Box
               sx={{
@@ -95,7 +91,7 @@ const PendingRequests = () => {
                 <Button
                   size="small"
                   variant="contained"
-                  onClick={() => acceptRequestHandler(pending.userId)}
+                  onClick={() => acceptRequest(pending.userId)}
                 >
                   Accept
                 </Button>
@@ -104,7 +100,7 @@ const PendingRequests = () => {
                   variant="outlined"
                   //color="error"
                   sx={{ backgroundColor: 'white' }}
-                  onClick={() => denyRequestHandler(pending.userId)}
+                  onClick={() => denyRequest(pending.userId)}
                 >
                   Reject
                 </Button>
