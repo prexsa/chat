@@ -60,8 +60,8 @@ export const SocketProvider = ({ children }) => {
 
     socket.on('add_to_pending_request', (user) => {
       // Add new pending request to top of the list
-      console.log({ user });
-      setPendingRequests((prevState) => [...user, prevState]);
+      console.log('add to pending request: ', { user });
+      setPendingRequests((prevState) => [user, ...prevState]);
     });
 
     socket.on('deny_request_notification', (msg) => {

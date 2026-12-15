@@ -76,6 +76,9 @@ const initSockets = (io) => {
       console.log(`User ${socket.user.fname} connected successfully.`);
       // emit to everyone user has connected
       // io.emit(`${socket.user.fname} is connected`, userId)
+
+      // Join the newly connected socket user by userId
+      socket.join(socket.user.userId);
     }
 
     // See connections
@@ -135,6 +138,8 @@ const initSockets = (io) => {
       // console.log({ member });
       const memberUserId = members[0].userId;
 
+      console.log('socket.user: ', socket.user);
+
       // Check requester's pendingRequest for existing receipents userId
       const senderCheck = await User.findOne({
         userId: userId,
@@ -154,31 +159,30 @@ const initSockets = (io) => {
         const sender = await userModelFindOneAndUpdate(userId, {
           $push: { requested: { $each: [{ userId: memberUserId }] } },
         });
+        // Add sender's userId to receiver's 'requested' array
+        const receiver = await userModelFindOneAndUpdate(memberUserId, {
+          $push: { pendingRequests: { $each: [{ userId: userId }] } },
+        });
+
         /*
         const sender = await User.findOneAndUpdate(
           { userId: userId },
           { $push: { requested: { $each: [{ userId: memberUserId }] } } },
         );
-        */
-
-        // Add sender's userId to receiver's 'requested' array
-        const receiver = await userModelFindOneAndUpdate(memberUserId, {
-          $push: { pendingRequests: { $each: [{ userId: userId }] } },
-        });
-        /*
         const receiver = await User.findOneAndUpdate(
           { userId: memberUserId },
           { $push: { pendingRequests: { $each: [{ userId: userId }] } } },
         );
         */
-      }
-      console.log({ receiver });
-      // If 'receiver' is online, send a request notification pop up
-      if (isUserConnected(memberUserId)) {
-        // emit to specific user
-        console.log('Online');
-        const receiverInfo = parseUserInfoForUIUsage(receiver);
-        socket.to(memberUserId).emit('add_to_pending_request', receiverInfo);
+        // If 'receiver' is online, send a request notification pop up
+        if (isUserConnected(memberUserId)) {
+          // emit to specific user
+          const senderInfo = parseUserInfoForUIUsage(sender);
+          const receiverInfo = parseUserInfoForUIUsage(receiver);
+          console.log('Online: ', { senderInfo, memberUserId });
+          // Add
+          io.to(memberUserId).emit('add_to_pending_request', senderInfo);
+        }
       }
 
       socket.emit('send_request_feedback', { message: 'request sent' });
